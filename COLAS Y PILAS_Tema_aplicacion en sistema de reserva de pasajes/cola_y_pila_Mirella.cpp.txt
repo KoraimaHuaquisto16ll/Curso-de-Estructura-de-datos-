@@ -1,0 +1,189 @@
+
+#include <iostream>
+#include <limits>
+#include <queue>
+#include <stack>
+#include <string>
+using namespace std;
+
+const int ASIENTOS = 5;                       // capacidad del bus
+
+struct Pasajero { int seq; string nombre; bool prioritario; };   // seq = 0: asiento libre
+
+// Orden de la lista de espera: prioritarios primero; entre iguales, el que llego antes.
+struct PorPrioridad {
+    bool operator()(const Pasajero &a, const Pasajero &b) const {
+        if (a.prioritario != b.prioritario) return !a.prioritario;   // a sale despues si no es prioritario
+        return a.seq > b.seq;                                         // menor seq = llego antes
+    }
+};
+
+struct Accion {                               // lo que guarda la pila para poder deshacer
+    char tipo;                                // 'R' = reservo, 'C' = cancelo
+    Pasajero p; int asiento; bool desdeEspera;
+};
+
+struct Sistema {
+    queue<Pasajero> ventanilla;                                         // COLA
+    priority_queue<Pasajero, vector<Pasajero>, PorPrioridad> espera;    // COLA DE PRIORIDAD
+    stack<Accion> historial;                                            // PILA
+    Pasajero asiento[ASIENTOS + 1] = {};      // asientos 1..ASIENTOS (indice 0 no se usa)
+    int contador = 0;                         // numero de llegada
+};
+
+int asientoLibre(const Sistema &s) {
+    for (int i = 1; i <= ASIENTOS; i++) if (s.asiento[i].seq == 0) return i;
+    return 0;                                 // 0 = bus lleno
+}
+
+void llega(Sistema &s, const string &nombre, bool prio = false) {      // encolar: O(1)
+    s.ventanilla.push({++s.contador, nombre, prio});
+    cout << "  [llega]    " << nombre << (prio ? " (prioritario)" : "") << " se forma en la ventanilla\n";
+}
+
+void atender(Sistema &s) {                    // desencolar el frente: O(1)
+    if (s.ventanilla.empty()) { cout << "  [atender]  no hay nadie en la ventanilla\n"; return; }
+    Pasajero p = s.ventanilla.front(); s.ventanilla.pop();
+    int a = asientoLibre(s);
+    if (a) {
+        s.asiento[a] = p;
+        s.historial.push({'R', p, a, false});                           // apilar accion
+        cout << "  [reserva]  " << p.nombre << " -> asiento " << a << "\n";
+    } else {
+        s.espera.push(p);
+        cout << "  [espera]   bus lleno: " << p.nombre << " pasa a la lista de espera\n";
+    }
+}
+
+void cancelar(Sistema &s, const string &nombre) {
+    for (int i = 1; i <= ASIENTOS; i++)
+        if (s.asiento[i].seq != 0 && s.asiento[i].nombre == nombre) {
+            s.historial.push({'C', s.asiento[i], i, false});            // apilar accion
+            s.asiento[i] = {};
+            cout << "  [cancela]  " << nombre << " libera el asiento " << i << "\n";
+            return;
+        }
+    cout << "  [cancela]  " << nombre << " no tiene reserva\n";
+}
+
+void asignarDeEspera(Sistema &s) {            // sale el de mayor prioridad: O(log n)
+    int a = asientoLibre(s);
+    if (!a || s.espera.empty()) { cout << "  [espera]   no hay asiento libre o nadie esperando\n"; return; }
+    Pasajero p = s.espera.top(); s.espera.pop();
+    s.asiento[a] = p;
+    s.historial.push({'R', p, a, true});
+    cout << "  [espera]   " << p.nombre << (p.prioritario ? " (prioritario)" : "")
+         << " sale de la lista de espera -> asiento " << a << "\n";
+}
+
+void deshacer(Sistema &s) {                   // desapilar la ultima accion: O(1)
+    if (s.historial.empty()) { cout << "  [deshacer] no hay nada que deshacer\n"; return; }
+    Accion a = s.historial.top(); s.historial.pop();
+    if (a.tipo == 'R') {                      // anular una reserva
+        s.asiento[a.asiento] = {};
+        if (a.desdeEspera) s.espera.push(a.p);   // vuelve a la lista de espera con su misma prioridad
+        cout << "  [deshacer] se anula la reserva de " << a.p.nombre << " (asiento " << a.asiento << ")\n";
+    } else {                                  // anular una cancelacion
+        s.asiento[a.asiento] = a.p;
+        cout << "  [deshacer] se restaura a " << a.p.nombre << " en el asiento " << a.asiento << "\n";
+    }
+}
+
+void mostrar(const Sistema &s) {
+    cout << "  ---- estado ----\n  Asientos : ";
+    for (int i = 1; i <= ASIENTOS; i++)
+        cout << i << "=" << (s.asiento[i].seq ? s.asiento[i].nombre : "libre") << "  ";
+    cout << "\n  Ventanilla (frente -> final): ";
+    queue<Pasajero> q = s.ventanilla;
+    if (q.empty()) cout << "(vacia)";
+    while (!q.empty()) { cout << q.front().nombre << " "; q.pop(); }
+    cout << "\n  Lista de espera (sale primero -> ultimo): ";
+    auto e = s.espera;
+    if (e.empty()) cout << "(vacia)";
+    while (!e.empty()) { cout << e.top().nombre << (e.top().prioritario ? "(P) " : " "); e.pop(); }
+    cout << "\n  Historial (tope -> fondo): ";
+    stack<Accion> h = s.historial;
+    if (h.empty()) cout << "(vacio)";
+    while (!h.empty()) { cout << h.top().tipo << ":" << h.top().p.nombre << " "; h.pop(); }
+    cout << "\n  ----------------\n";
+}
+
+void demo() {
+    Sistema s;
+    cout << "=== 1. Llegada de pasajeros (COLA FIFO) ===\n";
+    llega(s, "Ana"); llega(s, "Luis"); llega(s, "Rosa", true); llega(s, "Juan");
+    llega(s, "Marta"); llega(s, "Pedro"); llega(s, "Sofia", true);
+    mostrar(s);
+
+    cout << "\n=== 2. Atencion en orden de llegada (el bus tiene " << ASIENTOS << " asientos) ===\n";
+    for (int i = 0; i < 7; i++) atender(s);
+    mostrar(s);
+
+    cout << "\n=== 3. Cancelacion y DESHACER (PILA LIFO) ===\n";
+    cancelar(s, "Luis");
+    deshacer(s);                              // el operador se equivoco: Luis vuelve a su asiento
+    mostrar(s);
+
+    cout << "\n=== 4. Lista de espera con prioridad (COLA DE PRIORIDAD) ===\n";
+    cancelar(s, "Luis");
+    asignarDeEspera(s);                       // Sofia (prioritaria) pasa antes que Pedro
+    deshacer(s);                              // se anula: Sofia regresa a la espera
+    deshacer(s);                              // se anula la cancelacion: Luis recupera su asiento
+    mostrar(s);
+
+    cout << "\n=== 5. Flujo final ===\n";
+    cancelar(s, "Ana");
+    asignarDeEspera(s);                       // Sofia (prioritaria)
+    cancelar(s, "Juan");
+    asignarDeEspera(s);                       // Pedro
+    asignarDeEspera(s);                       // nadie mas
+    mostrar(s);
+}
+
+// ---------------------------------------------------------------------------
+// Menu interactivo: el usuario escribe y el sistema responde
+// ---------------------------------------------------------------------------
+int leerOpcion() {
+    int op;
+    if (!(cin >> op)) { if (cin.eof()) return 0; cin.clear(); op = -1; }
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');     // descarta el resto de la linea
+    return op;
+}
+
+int main() {
+    Sistema s;
+    int op;
+    do {
+        cout << "\n===== SISTEMA DE RESERVAS DE PASAJES (bus de " << ASIENTOS << " asientos) =====\n"
+             << " 1. Llega un pasajero (cola)\n"
+             << " 2. Atender al siguiente de la ventanilla\n"
+             << " 3. Cancelar una reserva\n"
+             << " 4. Asignar asiento desde la lista de espera (prioridad)\n"
+             << " 5. Deshacer la ultima accion (pila)\n"
+             << " 6. Ver estado\n"
+             << " 7. Ejecutar demostracion automatica\n"
+             << " 0. Salir\n"
+             << "Opcion: ";
+        op = leerOpcion();
+        string nombre;
+        switch (op) {
+            case 1: {
+                cout << "Nombre del pasajero: "; getline(cin, nombre);
+                if (nombre.empty()) { cout << "  Nombre vacio.\n"; break; }
+                cout << "Es prioritario (adulto mayor, gestante)? (s/n): ";
+                string r; getline(cin, r);
+                llega(s, nombre, !r.empty() && (r[0] == 's' || r[0] == 'S'));
+                break;
+            }
+            case 2: atender(s); break;
+            case 3: cout << "Nombre del pasajero que cancela: "; getline(cin, nombre); cancelar(s, nombre); break;
+            case 4: asignarDeEspera(s); break;
+            case 5: deshacer(s); break;
+            case 6: mostrar(s); break;
+            case 7: demo(); break;
+            case 0: cout << "Hasta luego.\n"; break;
+            default: cout << "  Opcion no valida.\n";
+        }
+    } while (op != 0);
+    return 0;
+}
