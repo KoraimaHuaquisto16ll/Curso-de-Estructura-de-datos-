@@ -1,0 +1,667 @@
+% !TEX program = pdflatex
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+% ------------------------------------------------------------------
+% Tema y colores (morado)
+% ------------------------------------------------------------------
+\usetheme{Madrid}
+\definecolor{p1}{HTML}{4B2E83}   % morado oscuro (texto de estructura)
+\definecolor{p2}{HTML}{C3AEE5}   % morado medio
+\definecolor{p3}{HTML}{DCCDF0}   % morado claro (barras)
+\definecolor{p4}{HTML}{F3EEFA}   % morado muy claro (fondos)
+\definecolor{acento}{HTML}{A04C93} % flechas / etiquetas
+
+\setbeamercolor{structure}{fg=p1}
+\setbeamercolor{frametitle}{fg=p1,bg=p3}
+\setbeamercolor{title}{fg=p1,bg=p3}
+\setbeamercolor{palette primary}{fg=black,bg=p2}
+\setbeamercolor{palette secondary}{fg=black,bg=p3}
+\setbeamercolor{palette tertiary}{fg=black,bg=p4}
+\setbeamercolor{block title}{fg=black,bg=p2}
+\setbeamercolor{block body}{fg=black,bg=p4}
+\setbeamerfont{frametitle}{series=\mdseries,size=\Large}
+\setbeamerfont{block title}{series=\mdseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{items}[ball]
+\setbeamertemplate{section in toc}[ball]
+\hypersetup{colorlinks=false,pdfborder={0 0 0}}
+
+% ------------------------------------------------------------------
+% Estilo de código C++
+% ------------------------------------------------------------------
+\lstdefinestyle{cpp}{
+  language=C++,
+  basicstyle=\ttfamily\fontsize{6.2}{7.4}\selectfont,
+  keywordstyle=\color{p1}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{acento},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=5pt,
+  breaklines=true,
+  showstringspaces=false,
+  columns=fullflexible,
+  keepspaces=true,
+  xleftmargin=1.2em,
+  aboveskip=2pt,belowskip=2pt
+}
+\lstdefinestyle{cppXS}{style=cpp,basicstyle=\ttfamily\fontsize{5.4}{6.2}\selectfont}
+\lstdefinestyle{cppL}{style=cpp,basicstyle=\ttfamily\fontsize{7.2}{8.8}\selectfont}
+\lstdefinestyle{salida}{
+  basicstyle=\ttfamily\fontsize{6.8}{8.4}\selectfont,
+  columns=fullflexible,keepspaces=true,breaklines=true,
+  backgroundcolor=\color{p4},frame=single,rulecolor=\color{p2}
+}
+
+% ------------------------------------------------------------------
+% Datos de la portada
+% ------------------------------------------------------------------
+\title[Pilas y colas]{Pilas y colas}
+\subtitle{Aplicación: sistema de reservas de pasajes}
+\author[M. K. Huaquisto Soncco]{Estudiante: Huaquisto Soncco Mirella Koraima\\
+  Docente: Ing. Fred Cruz Torres}
+\institute[UNAP]{Universidad Nacional del Altiplano -- Puno\\
+  Facultad de Ingeniería Estadística e Informática\\
+  Escuela Profesional de Ingeniería Estadística e Informática\\
+  Curso: Estructura de Datos}
+\date[2026-II]{Puno \quad 2026-II}
+
+% Enlaces en la página principal
+\titlegraphic{%
+  \href{https://github.com/KoraimaHuaquisto16ll/Curso-de-Estructura-de-datos-/tree/main/COLAS\%20Y\%20PILAS_Tema_aplicacion\%20en\%20sistema\%20de\%20reserva\%20de\%20pasajes}%
+       {\beamerbutton{Código en GitHub}}
+  \hspace{1em}
+  \href{https://youtu.be/sI-puZFhlTg?si=ALSzDYC4Md3jkXpI}%
+       {\beamerbutton{Video en YouTube}}
+}
+
+\begin{document}
+
+% ================================================================== 1
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ================================================================== 2
+\begin{frame}{Contenido}
+  \vspace{1em}
+  \tableofcontents
+\end{frame}
+
+% ==================================================================
+\section{Fundamento}
+
+% ================================================================== 3
+\begin{frame}{Estructuras lineales de acceso restringido}
+  \begin{itemize}
+    \item Estructura lineal: cada elemento tiene a lo sumo un antecesor y un sucesor.
+    \item Pilas y colas \textbf{solo operan en uno o en ambos extremos}.
+    \item Esa restricción garantiza un orden de atención preciso y operaciones básicas en
+          tiempo constante, $O(1)$.
+    \item Son \textbf{tipos abstractos de datos (TAD)}: se definen por \emph{qué} operaciones
+          ofrecen, no por \emph{cómo} se implementan (Weiss, 2014).
+  \end{itemize}
+  \vspace{0.3em}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm,
+      cel/.style={draw=p1,fill=p3,minimum width=0.9cm,minimum height=0.55cm,inner sep=0pt},
+      fl/.style={->,thick,acento},
+      et/.style={font=\scriptsize,acento}]
+    % pila
+    \node[cel] (a) at (0,0) {10};
+    \node[cel] (b) at (0,0.55) {20};
+    \node[cel] (c) at (0,1.10) {30};
+    \draw[fl] (0,2.1) -- (c.north);
+    \node[et,right] at (0.05,1.85) {push/pop};
+    \node at (0,-0.55) {\textbf{Pila} (LIFO)};
+    % cola
+    \foreach \i/\t in {0/10,1/20,2/30,3/40}
+      \node[cel,minimum width=0.95cm] at (3.5+\i*0.95,0.55) {\t};
+    \draw[fl] (3.55,0.55) -- (2.6,0.55);
+    \node[et] at (2.9,0.85) {sale};
+    \draw[fl] (8.0,0.55) -- (8.95,0.55);
+    \node[et] at (8.55,0.85) {entra};
+    \node at (5.4,-0.55) {\textbf{Cola} (FIFO)};
+  \end{tikzpicture}
+\end{frame}
+
+% ================================================================== 4
+\begin{frame}{Pila (\emph{stack}): último en entrar, primero en salir}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      Inserciones y eliminaciones por un único extremo: el \textbf{tope}.
+      \begin{itemize}
+        \item \texttt{push(x)}: apilar
+        \item \texttt{pop()}: desapilar
+        \item \texttt{top()}: consultar el tope
+        \item \texttt{empty()}, \texttt{size()}
+      \end{itemize}
+      \textbf{Errores:} \emph{underflow} (desapilar una pila vacía) y \emph{overflow}
+      (apilar en una pila llena de capacidad fija).
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      \begin{tikzpicture}[cel/.style={draw=p1,fill=p3,minimum width=1.5cm,minimum height=0.7cm}]
+        \node[cel] (a) at (0,0) {10};
+        \node[cel] (b) at (0,0.7) {20};
+        \node[cel] (c) at (0,1.4) {30};
+        \node[font=\scriptsize,right] at (0.85,1.4) {$\leftarrow$ tope};
+        \draw[->,very thick,acento] (-1.5,2.7) -- (-0.3,1.85);
+        \draw[->,very thick,acento] (0.3,1.85) -- (1.5,2.7);
+        \node[acento,above] at (-1.5,2.7) {push};
+        \node[acento,above] at (1.5,2.7) {pop};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ================================================================== 5
+\begin{frame}{Implementaciones de la pila}
+  \centering
+  \begin{tabular}{lll}
+    \toprule
+     & \textbf{Arreglo} & \textbf{Nodos enlazados}\\
+    \midrule
+    Capacidad & Fija; puede llenarse & Crece según se necesita\\
+    Memoria por elemento & Solo el dato & Dato + puntero\\
+    \texttt{push}, \texttt{pop} & $O(1)$ & $O(1)$\\
+    Riesgo típico & Desbordamiento & Fuga de memoria\\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{1.2em}
+  \begin{itemize}\raggedright
+    \item En C++ existe el adaptador \texttt{stack<T>} (STL): \texttt{pop()} retira el tope
+          \emph{sin devolverlo}.
+    \item La pila de llamadas de un programa es una pila de marcos de activación (recursividad).
+  \end{itemize}
+\end{frame}
+
+% ================================================================== 6
+\begin{frame}{Cola (\emph{queue}): primero en entrar, primero en salir}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      Se inserta por el \textbf{final} y se retira por el \textbf{frente}.
+      \begin{itemize}
+        \item \texttt{push(x)}: encolar
+        \item \texttt{pop()}: desencolar
+        \item \texttt{front()}, \texttt{back()}
+        \item \texttt{empty()}, \texttt{size()}
+      \end{itemize}
+      \textbf{Arreglo circular:} la posición siguiente a $i$ es \texttt{(i+1) \% MAX};
+      evita mover los elementos ($O(n)$).\\[2pt]
+      \textbf{Enlazada:} punteros \texttt{frente} y \texttt{final}, ambas operaciones $O(1)$.
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      \begin{tikzpicture}[cel/.style={draw=p1,fill=p3,minimum width=0.95cm,minimum height=0.7cm},
+                          et/.style={font=\scriptsize,acento}]
+        \node[cel] at (0,0) {Ana};
+        \node[cel] at (0.95,0) {Luis};
+        \node[cel] at (1.9,0) {Rosa};
+        \draw[->,thick,acento] (-0.5,0) -- (-1.3,0);
+        \node[et] at (-0.9,0.3) {sale};
+        \draw[->,thick,acento] (2.4,0) -- (3.2,0);
+        \node[et] at (2.8,0.3) {entra};
+        \node[font=\scriptsize] at (0,-0.65) {frente};
+        \node[font=\scriptsize] at (1.9,-0.65) {final};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ================================================================== 7
+\begin{frame}{Variantes que usaremos}
+  \begin{itemize}
+    \item \textbf{Cola de prioridad} (\texttt{priority\_queue}): sale primero el elemento de
+          prioridad más alta, sin importar el orden de llegada. Usa un montículo (\emph{heap}):
+          insertar y retirar cuestan $O(\log n)$ (Cormen et al., 2022).
+    \item \textbf{Bicola} (\texttt{deque}): inserta y retira por ambos extremos; generaliza a
+          la pila y a la cola.
+  \end{itemize}
+  \vspace{0.8em}
+  \begin{block}{Aplicaciones}
+    \begin{columns}[T]
+      \begin{column}{0.48\textwidth}
+        \textbf{Pila (LIFO)}\\
+        Deshacer, símbolos balanceados, notación postfija, recursión
+      \end{column}
+      \begin{column}{0.48\textwidth}
+        \textbf{Cola (FIFO)}\\
+        Atención en orden, simulación, turnos, recorrido en anchura
+      \end{column}
+    \end{columns}
+  \end{block}
+\end{frame}
+
+% ==================================================================
+\section{Aplicación}
+
+% ================================================================== 8
+\begin{frame}{Sistema de reservas de pasajes}
+  \textbf{Problema.} Un bus de 5 asientos. Los pasajeros llegan a la ventanilla, se les asigna
+  asiento, pueden cancelar y, si el bus está lleno, quedan en lista de espera. El operador puede
+  equivocarse y necesita deshacer.
+  \vspace{1em}
+  \begin{center}
+  \small
+  \begin{tabular}{llp{5.6cm}}
+    \toprule
+    \textbf{Necesidad} & \textbf{Estructura} & \textbf{Por qué}\\
+    \midrule
+    Atender por orden de llegada & Cola \texttt{queue} & El primero en llegar se atiende primero\\
+    Lista de espera con prioridad & \texttt{priority\_queue} & Adulto mayor y gestante pasan antes; entre iguales, quien llegó antes\\
+    Deshacer la última acción & Pila \texttt{stack} & La última acción es la primera en revertirse\\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+\end{frame}
+
+% ==================================================================
+\section{Código en C++}
+
+% ================================================================== 9
+\begin{frame}[fragile]{Librerías, capacidad y pasajero}
+\begin{lstlisting}[style=cppL,firstnumber=9]
+#include <iostream>
+#include <limits>
+#include <queue>
+#include <stack>
+#include <string>
+using namespace std;
+
+const int ASIENTOS = 5; // capacidad del bus
+
+struct Pasajero { int seq; string nombre; bool prioritario; }; // seq = 0: asiento libre
+\end{lstlisting}
+\vspace{0.5em}
+La \texttt{seq} guarda el número de llegada; \texttt{seq = 0} significa asiento libre.
+\end{frame}
+
+% ================================================================== 10
+\begin{frame}[fragile]{Estructuras de datos del sistema}
+\begin{lstlisting}[style=cpp,firstnumber=20]
+// Orden de la lista de espera: prioritarios primero; entre iguales, el que llego antes.
+struct PorPrioridad {
+    bool operator()(const Pasajero &a, const Pasajero &b) const {
+        if (a.prioritario != b.prioritario) return !a.prioritario; // a sale despues si no es prioritario
+        return a.seq > b.seq; // menor seq = llego antes
+    }
+};
+
+struct Accion { // lo que guarda la pila para poder deshacer
+    char tipo; // 'R' = reservo, 'C' = cancelo
+    Pasajero p; int asiento; bool desdeEspera;
+};
+
+struct Sistema {
+    queue<Pasajero> ventanilla; // COLA
+    priority_queue<Pasajero, vector<Pasajero>, PorPrioridad> espera; // COLA DE PRIORIDAD
+    stack<Accion> historial; // PILA
+    Pasajero asiento[ASIENTOS + 1] = {}; // asientos 1..ASIENTOS (indice 0 no se usa)
+    int contador = 0; // numero de llegada
+};
+\end{lstlisting}
+Una estructura para cada política: cola, cola de prioridad y pila.
+\end{frame}
+
+% ================================================================== 11
+\begin{frame}[fragile]{Asiento libre y llegada a la ventanilla}
+\begin{lstlisting}[style=cppL,firstnumber=41,basicstyle=\ttfamily\fontsize{6.2}{7.8}\selectfont]
+int asientoLibre(const Sistema &s) {
+    for (int i = 1; i <= ASIENTOS; i++) if (s.asiento[i].seq == 0) return i;
+    return 0; // 0 = bus lleno
+}
+
+void llega(Sistema &s, const string &nombre, bool prio = false) { // encolar: O(1)
+    s.ventanilla.push({++s.contador, nombre, prio});
+    cout << "  [llega] " << nombre << (prio ? " (prioritario)" : "") << " se forma en la ventanilla\n";
+}
+\end{lstlisting}
+\texttt{llega} encola al final: $O(1)$.
+\end{frame}
+
+% ================================================================== 12
+\begin{frame}[fragile]{Cola: atender en orden de llegada}
+\begin{lstlisting}[style=cpp,firstnumber=51]
+void atender(Sistema &s) { // desencolar el frente: O(1)
+    if (s.ventanilla.empty()) { cout << "  [atender] no hay nadie en la ventanilla\n"; return; }
+    Pasajero p = s.ventanilla.front(); s.ventanilla.pop();
+    int a = asientoLibre(s);
+    if (a) {
+        s.asiento[a] = p;
+        s.historial.push({'R', p, a, false}); // apilar accion
+        cout << "  [reserva] " << p.nombre << " -> asiento " << a << "\n";
+    } else {
+        s.espera.push(p);
+        cout << "  [espera] bus lleno: " << p.nombre << " pasa a la lista de espera\n";
+    }
+}
+\end{lstlisting}
+Sale el frente (FIFO). Si hay asiento se apila la acción; si no, pasa a la espera.
+\end{frame}
+
+% ================================================================== 13
+\begin{frame}[fragile]{Cancelar una reserva}
+\begin{lstlisting}[style=cppL,firstnumber=65,basicstyle=\ttfamily\fontsize{6.4}{8}\selectfont]
+void cancelar(Sistema &s, const string &nombre) {
+    for (int i = 1; i <= ASIENTOS; i++)
+        if (s.asiento[i].seq != 0 && s.asiento[i].nombre == nombre) {
+            s.historial.push({'C', s.asiento[i], i, false}); // apilar accion
+            s.asiento[i] = {};
+            cout << "  [cancela] " << nombre << " libera el asiento " << i << "\n";
+            return;
+        }
+    cout << "  [cancela] " << nombre << " no tiene reserva\n";
+}
+\end{lstlisting}
+Busca por nombre, apila la cancelación y libera el asiento.
+\end{frame}
+
+% ================================================================== 14
+\begin{frame}[fragile]{Cola de prioridad: lista de espera}
+\begin{lstlisting}[style=cppL,firstnumber=76,basicstyle=\ttfamily\fontsize{6.2}{7.8}\selectfont]
+void asignarDeEspera(Sistema &s) { // sale el de mayor prioridad: O(log n)
+    int a = asientoLibre(s);
+    if (!a || s.espera.empty()) { cout << "  [espera] no hay asiento libre o nadie esperando\n"; return; }
+    Pasajero p = s.espera.top(); s.espera.pop();
+    s.asiento[a] = p;
+    s.historial.push({'R', p, a, true});
+    cout << "  [espera] " << p.nombre << (p.prioritario ? " (prioritario)" : "")
+         << " sale de la lista de espera -> asiento " << a << "\n";
+}
+\end{lstlisting}
+Sale el de mayor prioridad y se apila con \texttt{desdeEspera = true}.
+\end{frame}
+
+% ================================================================== 15
+\begin{frame}[fragile]{Pila: deshacer la última acción}
+\begin{lstlisting}[style=cpp,firstnumber=86]
+void deshacer(Sistema &s) { // desapilar la ultima accion: O(1)
+    if (s.historial.empty()) { cout << "  [deshacer] no hay nada que deshacer\n"; return; }
+    Accion a = s.historial.top(); s.historial.pop();
+    if (a.tipo == 'R') { // anular una reserva
+        s.asiento[a.asiento] = {};
+        if (a.desdeEspera) s.espera.push(a.p); // vuelve a la lista de espera con su misma prioridad
+        cout << "  [deshacer] se anula la reserva de " << a.p.nombre << " (asiento " << a.asiento << ")\n";
+    } else { // anular una cancelacion
+        s.asiento[a.asiento] = a.p;
+        cout << "  [deshacer] se restaura a " << a.p.nombre << " en el asiento " << a.asiento << "\n";
+    }
+}
+\end{lstlisting}
+LIFO: se revierte primero lo último. Se comprueba \texttt{empty()} antes de \texttt{top()}.
+\end{frame}
+
+% ================================================================== 16
+\begin{frame}[fragile]{Mostrar el estado}
+\begin{lstlisting}[style=cpp,firstnumber=99]
+void mostrar(const Sistema &s) {
+    cout << "  ---- estado ----\n  Asientos : ";
+    for (int i = 1; i <= ASIENTOS; i++)
+        cout << i << "=" << (s.asiento[i].seq ? s.asiento[i].nombre : "libre") << "  ";
+    cout << "\n  Ventanilla (frente -> final): ";
+    queue<Pasajero> q = s.ventanilla;
+    if (q.empty()) cout << "(vacia)";
+    while (!q.empty()) { cout << q.front().nombre << " "; q.pop(); }
+    cout << "\n  Lista de espera (sale primero -> ultimo): ";
+    auto e = s.espera;
+    if (e.empty()) cout << "(vacia)";
+    while (!e.empty()) { cout << e.top().nombre << (e.top().prioritario ? "(P) " : " "); e.pop(); }
+    cout << "\n  Historial (tope -> fondo): ";
+    stack<Accion> h = s.historial;
+    if (h.empty()) cout << "(vacio)";
+    while (!h.empty()) { cout << h.top().tipo << ":" << h.top().p.nombre << " "; h.pop(); }
+    cout << "\n  ----------------\n";
+}
+\end{lstlisting}
+Recorre copias de las estructuras para no vaciar las originales.
+\end{frame}
+
+% ================================================================== 17
+\begin{frame}[fragile]{Demostración automática}
+\begin{lstlisting}[style=cppXS,firstnumber=118]
+void demo() {
+    Sistema s;
+    cout << "=== 1. Llegada de pasajeros (COLA FIFO) ===\n";
+    llega(s, "Ana"); llega(s, "Luis"); llega(s, "Rosa", true); llega(s, "Juan");
+    llega(s, "Marta"); llega(s, "Pedro"); llega(s, "Sofia", true);
+    mostrar(s);
+
+    cout << "\n=== 2. Atencion en orden de llegada (el bus tiene " << ASIENTOS << " asientos) ===\n";
+    for (int i = 0; i < 7; i++) atender(s);
+    mostrar(s);
+
+    cout << "\n=== 3. Cancelacion y DESHACER (PILA LIFO) ===\n";
+    cancelar(s, "Luis");
+    deshacer(s); // el operador se equivoco: Luis vuelve a su asiento
+    mostrar(s);
+
+    cout << "\n=== 4. Lista de espera con prioridad (COLA DE PRIORIDAD) ===\n";
+    cancelar(s, "Luis");
+    asignarDeEspera(s); // Sofia (prioritaria) pasa antes que Pedro
+    deshacer(s); // se anula: Sofia regresa a la espera
+    deshacer(s); // se anula la cancelacion: Luis recupera su asiento
+    mostrar(s);
+
+    cout << "\n=== 5. Flujo final ===\n";
+    cancelar(s, "Ana");
+    asignarDeEspera(s); // Sofia (prioritaria)
+    cancelar(s, "Juan");
+    asignarDeEspera(s); // Pedro
+    asignarDeEspera(s); // nadie mas
+    mostrar(s);
+}
+\end{lstlisting}
+\vspace{-2pt}{\footnotesize Los cinco escenarios de prueba (opción 7 del menú).}
+\end{frame}
+
+% ================================================================== 18
+\begin{frame}[fragile]{Menú interactivo (1): lectura y opciones}
+\begin{lstlisting}[style=cpp,firstnumber=150]
+// ---------------------------------------------------------------------------
+// Menu interactivo: el usuario escribe y el sistema responde
+// ---------------------------------------------------------------------------
+int leerOpcion() {
+    int op;
+    if (!(cin >> op)) { if (cin.eof()) return 0; cin.clear(); op = -1; }
+    cin.ignore(numeric_limits<streamsize>::max(), '\n'); // descarta el resto de la linea
+    return op;
+}
+
+int main() {
+    Sistema s;
+    int op;
+    do {
+        cout << "\n===== SISTEMA DE RESERVAS DE PASAJES (bus de " << ASIENTOS << " asientos) =====\n"
+             << "  1. Llega un pasajero (cola)\n"
+             << "  2. Atender al siguiente de la ventanilla\n"
+             << "  3. Cancelar una reserva\n"
+             << "  4. Asignar asiento desde la lista de espera (prioridad)\n"
+             << "  5. Deshacer la ultima accion (pila)\n"
+             << "  6. Ver estado\n"
+             << "  7. Ejecutar demostracion automatica\n"
+             << "  0. Salir\n"
+             << "Opcion: ";
+        op = leerOpcion();
+\end{lstlisting}
+\texttt{leerOpcion} evita que una entrada no numérica bloquee el programa.
+\end{frame}
+
+% ================================================================== 19
+\begin{frame}[fragile]{Menú interactivo (2): ejecutar la opción}
+\begin{lstlisting}[style=cpp,firstnumber=175]
+        string nombre;
+        switch (op) {
+            case 1: {
+                cout << "Nombre del pasajero: "; getline(cin, nombre);
+                if (nombre.empty()) { cout << "  Nombre vacio.\n"; break; }
+                cout << "Es prioritario (adulto mayor, gestante)? (s/n): ";
+                string r; getline(cin, r);
+                llega(s, nombre, !r.empty() && (r[0] == 's' || r[0] == 'S'));
+                break;
+            }
+            case 2: atender(s); break;
+            case 3: cout << "Nombre del pasajero que cancela: "; getline(cin, nombre); cancelar(s, nombre); break;
+            case 4: asignarDeEspera(s); break;
+            case 5: deshacer(s); break;
+            case 6: mostrar(s); break;
+            case 7: demo(); break;
+            case 0: cout << "Hasta luego.\n"; break;
+            default: cout << "  Opcion no valida.\n";
+        }
+    } while (op != 0);
+    return 0;
+}
+\end{lstlisting}
+Cada opción llama a la función correspondiente; con 0 termina.
+\end{frame}
+
+% ==================================================================
+\section{Ejecución y resultados}
+
+% ================================================================== 20
+\begin{frame}[fragile]{Ejecución: llegada de pasajeros (cola)}
+\begin{lstlisting}[style=salida]
+=== 1. Llegada de pasajeros (COLA FIFO) ===
+  [llega] Ana se forma en la ventanilla
+  [llega] Luis se forma en la ventanilla
+  [llega] Rosa (prioritario) se forma en la ventanilla
+  [llega] Juan se forma en la ventanilla
+  [llega] Marta se forma en la ventanilla
+  [llega] Pedro se forma en la ventanilla
+  [llega] Sofia (prioritario) se forma en la ventanilla
+  ---- estado ----
+  Asientos : 1=libre  2=libre  3=libre  4=libre  5=libre
+  Ventanilla (frente -> final): Ana Luis Rosa Juan Marta Pedro Sofia
+  Lista de espera (sale primero -> ultimo): (vacia)
+  Historial (tope -> fondo): (vacio)
+  ----------------
+\end{lstlisting}
+\end{frame}
+
+% ================================================================== 21
+\begin{frame}[fragile]{Ejecución: atención en orden de llegada}
+\begin{lstlisting}[style=salida]
+=== 2. Atencion en orden de llegada (el bus tiene 5 asientos) ===
+  [reserva] Ana -> asiento 1
+  [reserva] Luis -> asiento 2
+  [reserva] Rosa -> asiento 3
+  [reserva] Juan -> asiento 4
+  [reserva] Marta -> asiento 5
+  [espera] bus lleno: Pedro pasa a la lista de espera
+  [espera] bus lleno: Sofia pasa a la lista de espera
+  ---- estado ----
+  Asientos : 1=Ana  2=Luis  3=Rosa  4=Juan  5=Marta
+  Ventanilla (frente -> final): (vacia)
+  Lista de espera (sale primero -> ultimo): Sofia(P) Pedro
+  Historial (tope -> fondo): R:Marta R:Juan R:Rosa R:Luis R:Ana
+  ----------------
+\end{lstlisting}
+\end{frame}
+
+% ================================================================== 22
+\begin{frame}[fragile]{Ejecución: cancelar y deshacer (pila)}
+\begin{lstlisting}[style=salida]
+=== 3. Cancelacion y DESHACER (PILA LIFO) ===
+  [cancela] Luis libera el asiento 2
+  [deshacer] se restaura a Luis en el asiento 2
+  ---- estado ----
+  Asientos : 1=Ana  2=Luis  3=Rosa  4=Juan  5=Marta
+  Ventanilla (frente -> final): (vacia)
+  Lista de espera (sale primero -> ultimo): Sofia(P) Pedro
+  Historial (tope -> fondo): R:Marta R:Juan R:Rosa R:Luis R:Ana
+  ----------------
+\end{lstlisting}
+\end{frame}
+
+% ================================================================== 23
+\begin{frame}[fragile]{Ejecución: lista de espera con prioridad}
+\begin{lstlisting}[style=salida]
+=== 4. Lista de espera con prioridad (COLA DE PRIORIDAD) ===
+  [cancela] Luis libera el asiento 2
+  [espera] Sofia (prioritario) sale de la lista de espera -> asiento 2
+  [deshacer] se anula la reserva de Sofia (asiento 2)
+  [deshacer] se restaura a Luis en el asiento 2
+  ---- estado ----
+  Asientos : 1=Ana  2=Luis  3=Rosa  4=Juan  5=Marta
+  Ventanilla (frente -> final): (vacia)
+  Lista de espera (sale primero -> ultimo): Sofia(P) Pedro
+  Historial (tope -> fondo): R:Marta R:Juan R:Rosa R:Luis R:Ana
+  ----------------
+\end{lstlisting}
+\end{frame}
+
+% ================================================================== 24
+\begin{frame}[fragile]{Ejecución: flujo final}
+\begin{lstlisting}[style=salida]
+=== 5. Flujo final ===
+  [cancela] Ana libera el asiento 1
+  [espera] Sofia (prioritario) sale de la lista de espera -> asiento 1
+  [cancela] Juan libera el asiento 4
+  [espera] Pedro sale de la lista de espera -> asiento 4
+  [espera] no hay asiento libre o nadie esperando
+  ---- estado ----
+  Asientos : 1=Sofia  2=Luis  3=Rosa  4=Pedro  5=Marta
+  Ventanilla (frente -> final): (vacia)
+  Lista de espera (sale primero -> ultimo): (vacia)
+  Historial (tope -> fondo): R:Pedro C:Juan R:Sofia C:Ana R:Marta R:Juan R:Rosa R:Luis R:Ana
+  ----------------
+\end{lstlisting}
+\end{frame}
+
+% ================================================================== 25
+\begin{frame}{Costo de las operaciones}
+  \centering
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Operación} & \textbf{Estructura} & \textbf{Costo}\\
+    \midrule
+    \texttt{llega} (encolar) & \texttt{queue} & $O(1)$\\
+    \texttt{atender} con asiento libre & \texttt{queue} + arreglo & $O(N)$\\
+    \texttt{atender} con bus lleno & \texttt{priority\_queue} & $O(N+\log n)$\\
+    \texttt{asignarDeEspera} & \texttt{priority\_queue} + arreglo & $O(N+\log n)$\\
+    \texttt{deshacer} & \texttt{stack} & $O(1)$; $O(\log n)$ si vuelve a la espera\\
+    \texttt{cancelar} & arreglo & $O(N)$\\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{1em}
+  {\small $N$: número de asientos (aquí 5, constante); $n$: pasajeros en lista de espera.}
+\end{frame}
+
+% ================================================================== 26
+\begin{frame}{Conclusiones}
+  \begin{itemize}
+    \item \textbf{Pila (LIFO)} y \textbf{cola (FIFO)} son TAD lineales de acceso restringido con
+          operaciones $O(1)$.
+    \item La \textbf{cola} modela la atención por orden de llegada; la \textbf{cola de prioridad}
+          atiende primero los casos especiales.
+    \item La \textbf{pila} permite deshacer reservas y cancelaciones en orden inverso.
+    \item El sistema de reservas combina las tres estructuras, cada una donde su política encaja.
+    \item \textbf{Mejoras posibles:} que al deshacer una reserva directa el pasajero vuelva a la
+          ventanilla; que un asiento liberado se ofrezca primero a la lista de espera; varios
+          buses y guardar reservas en archivo.
+  \end{itemize}
+\end{frame}
+
+% ================================================================== 27
+\begin{frame}{Referencias}
+  \small
+  \setlength{\parindent}{0pt}
+  Cormen, T. H., Leiserson, C. E., Rivest, R. L. y Stein, C. (2022). \emph{Introduction to
+  Algorithms} (4.ª ed.). MIT Press.\par\medskip
+  Stroustrup, B. (2024). \emph{Programming: Principles and Practice Using C++} (3.ª ed.).
+  Addison-Wesley.\par\medskip
+  Weiss, M. A. (2014). \emph{Data Structures and Algorithm Analysis in C++} (4.ª ed.). Pearson.\par\medskip
+  Torres Cruz, F. (2026). \emph{Pilas y colas} [lectura y diapositivas]. Estructura de Datos,
+  FINESI -- UNA Puno.
+\end{frame}
+
+\end{document}
