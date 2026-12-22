@@ -1,0 +1,395 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern,listings,booktabs,tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{teal1}{HTML}{006B6E}
+\definecolor{naranja}{HTML}{D98218}
+\usecolortheme[named=teal1]{structure}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\color{naranja}$\blacktriangleright$}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamertemplate{frametitle}{\vskip8pt\insertframetitle\par\vskip2pt{\color{teal1}\rule{1cm}{1pt}}}
+\setbeamertemplate{footline}{\ifnum\insertframenumber>1\hfill\tiny\color{gray}\insertframenumber\,/\,\inserttotalframenumber\hspace{8pt}\vskip5pt\fi}
+\lstset{language=C++,basicstyle=\ttfamily\scriptsize,keywordstyle=\color{teal1}\bfseries,
+ commentstyle=\color{gray}\itshape,stringstyle=\color{naranja},backgroundcolor=\color{black!4},
+ frame=leftline,framerule=1.5pt,rulecolor=\color{teal1},showstringspaces=false,columns=fullflexible,keepspaces=true,
+ literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {¿}{{?`}}1}
+\title{Archivos en C++}
+\author{Mirella Koraima Huaquisto Soncco}
+\newcommand{\github}{https://github.com/KoraimaHuaquisto16ll/Curso-de-Estructura-de-datos-/tree/main/ARCHIVOS_Tema_aplicacion\%20en\%20sistema\%20de\%20reserva\%20de\%20pasajes}
+\newcommand{\youtube}{https://youtu.be/b5GC25P_BPw?si=nGz6cA-5luJ98R6A}
+
+\begin{document}
+
+% 1. Portada
+\begin{frame}[plain]\centering
+{\Huge\bfseries\color{teal1} Archivos en C++}\par
+{\color{gray}Aplicación: Sistema de reservas de pasajes}\par\bigskip
+{\bfseries Mirella Koraima Huaquisto Soncco}\par\smallskip
+{\footnotesize Estructura de Datos $|$ 2026-II\\ FINESI -- UNA Puno\par}\bigskip
+{\footnotesize \textbf{GitHub:} \href{\github}{\color{teal1}\underline{Código fuente del proyecto}}\par\smallskip
+\textbf{YouTube:} \href{\youtube}{\color{teal1}\underline{youtu.be/b5GC25P\_BPw}}\par}
+\end{frame}
+
+\begin{frame}{Contenido}
+\begin{columns}[T]
+\column{.48\textwidth}\textbf{\color{teal1}Teoría}
+\begin{enumerate}
+\item ¿Por qué archivos?
+\item Texto y binario; flujos
+\item Escribir, leer y modos de apertura
+\item Registros y CSV
+\item Binarios y acceso directo
+\end{enumerate}
+\column{.48\textwidth}\textbf{\color{naranja}Aplicación}
+\begin{enumerate}\setcounter{enumi}{5}
+\item Diseño del sistema de reservas
+\item Código en C++ por partes
+\item Demostración
+\item Errores frecuentes y conclusiones
+\end{enumerate}
+\end{columns}
+\end{frame}
+
+\begin{frame}{¿Por qué archivos?}
+\centering
+\begin{tikzpicture}[font=\scriptsize,>=Stealth,caja/.style={draw,rounded corners,minimum width=2.6cm,minimum height=1cm,align=center}]
+\node[caja,teal1,thick] (p) at (0,0) {\textbf{Programa}\\variables en RAM};
+\node[caja,naranja,thick] (a) at (7,0) {\textbf{Archivo}\\en el disco};
+\draw[->,teal1] (p) to[bend left=15] node[above]{\texttt{escribir (ofstream)}} (a);
+\draw[->,naranja] (a) to[bend left=15] node[below]{\texttt{leer (ifstream)}} (p);
+\node[gray] at (0,-.9) {se borra al terminar};
+\node[gray] at (7,-.9) {permanece};
+\end{tikzpicture}
+\begin{itemize}
+\item La \textbf{RAM es volátil}: al cerrar el programa se pierden las variables, arreglos y estructuras.
+\item Un \textbf{archivo} es un conjunto de datos con nombre en un medio \textbf{permanente}.
+\item \textbf{En nuestro sistema:} si se cierra el programa, las reservas \emph{no} pueden perderse.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Texto o binario}
+\centering{\Large\bfseries 15.5}\par\smallskip
+\begin{tikzpicture}[font=\scriptsize]
+\node[teal1] at (-1,0) {\textbf{texto}};
+\foreach \c [count=\i from 0] in {1,5,.,5} \node[draw=teal1,fill=teal1!10,minimum size=5mm] at (\i*.5,0) {\texttt{\c}};
+\node[gray,anchor=west] at (2,0) {4 caracteres, legible con un editor};
+\node[naranja] at (-1,-.7) {\textbf{binario}};
+\fill[teal1] (-.25,-.95) rectangle (3.75,-.45);
+\node[gray,anchor=west] at (4,-.7) {8 bytes fijos};
+\end{tikzpicture}
+\begin{itemize}
+\item \textbf{Flujo (stream):} C++ trata un archivo como \texttt{cout} y \texttt{cin}; se usan los mismos operadores \texttt{<{}<} y \texttt{>{}>}.
+\item Biblioteca \texttt{<fstream>}: \texttt{ofstream} (escribir), \texttt{ifstream} (leer), \texttt{fstream} (ambos).
+\item Siempre tres pasos: \textbf{abrir} $\to$ \textbf{usar} $\to$ \textbf{cerrar}.
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Escribir y modos de apertura}
+\begin{columns}[T]
+\column{.48\textwidth}
+\begin{lstlisting}
+#include <fstream>
+using namespace std;
+
+int main() {
+    ofstream archivo("saludo.txt");
+    archivo << "Hola, Puno" << endl;
+    archivo << "Año " << 2026 << endl;
+    archivo.close();   // guarda
+}
+\end{lstlisting}
+{\color{red}Atención}\par
+{\footnotesize Abrir un \texttt{ofstream} sobre un archivo existente \textbf{borra} su contenido.}
+\column{.48\textwidth}\footnotesize
+\begin{tabular}{ll}\toprule
+\textbf{Modo} & \textbf{Significado}\\\midrule
+\texttt{ios::in} & abrir para leer\\
+\texttt{ios::out} & escribir, borrando\\
+\texttt{ios::app} & escribir al final, sin borrar\\
+\texttt{ios::binary} & bytes, sin convertir a texto\\\bottomrule
+\end{tabular}\par\medskip
+\textbf{Reservas:} usaremos \texttt{ios::app} para no borrar las anteriores.
+\end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Leer y verificar la apertura}
+\begin{columns}[T]
+\column{.56\textwidth}
+\begin{lstlisting}
+ifstream archivo("notas.txt");
+if (!archivo) {        // ¿se abrió?
+    cout << "No se pudo abrir" << endl;
+    return 1;
+}
+string linea;
+while (getline(archivo, linea))
+    cout << linea << endl;  // hasta EOF
+
+double nota;           // otra forma:
+while (archivo >> nota) // lee y convierte
+    suma += nota;
+\end{lstlisting}
+\column{.4\textwidth}\footnotesize
+\begin{itemize}
+\item \texttt{getline}: línea completa, con espacios.
+\item \texttt{>{}>}: un dato por vez; salta espacios.
+\item Ambos fallan en el \textbf{fin de archivo (EOF)}, por eso sirven de condición del bucle.
+\item \textbf{Siempre} verificar la apertura: si falla, el programa sigue sin datos y sin avisar.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Registros y archivos CSV}
+\begin{columns}[T]
+\column{.44\textwidth}\footnotesize
+Con \texttt{>{}>} un nombre como \texttt{Rosa Quispe} se corta en el espacio. Solución: \textbf{CSV}, campos separados por comas.
+\begin{lstlisting}[language={}]
+id,origen,destino,fecha,hora,precio
+1,Puno,Arequipa,2026-12-20,08:00,35.00
+2,Puno,Cusco,2026-12-20,21:30,40.00
+\end{lstlisting}
+Es el formato de Excel y LibreOffice.
+\column{.52\textwidth}
+\begin{lstlisting}
+getline(archivo, linea); // encabezado
+while (getline(archivo, linea)) {
+    stringstream ss(linea);  // flujo
+    getline(ss, id, ',');
+    getline(ss, origen, ',');
+    getline(ss, precio);     // último
+    cout << origen << stod(precio);
+}
+\end{lstlisting}
+{\footnotesize \texttt{getline} con 3.er argumento lee hasta el delimitador; \texttt{stod} convierte texto a \texttt{double}.}
+\end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Binarios y acceso directo}
+\begin{columns}[T]
+\column{.54\textwidth}
+\begin{lstlisting}
+struct Registro {
+    int codigo;
+    char nombre[20];   // tamaño fijo
+    double nota;
+};
+out.write((char*)&r, sizeof(r));
+in.read((char*)&r, sizeof(r));
+in.seekg(k * sizeof(Registro)); // salto
+\end{lstlisting}
+\column{.42\textwidth}\footnotesize
+\begin{itemize}
+\item \texttt{write}/\texttt{read} copian bytes tal cual.
+\item Por eso \texttt{char[20]} y \textbf{no} \texttt{string}.
+\item El registro $k$ empieza en el byte $k \times$ \texttt{sizeof(Registro)}: acceso \textbf{directo}, sin leer los anteriores.
+\end{itemize}
+\end{columns}
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+\foreach \i in {0,...,5} \node[draw=teal1,fill=teal1!10,minimum width=1.3cm,minimum height=5mm] at (\i*1.3,0) {reg. \i};
+\draw[->,naranja,thick] (5.2,.8) node[above]{\texttt{seekg(4*sizeof(Registro))}} -- (5.2,.3);
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Aplicación: sistema de reservas de pasajes}
+\centering
+\begin{tikzpicture}[font=\scriptsize,>=Stealth,f/.style={draw=naranja,fill=naranja!5,minimum width=4cm,minimum height=6mm}]
+\node[draw=teal1,fill=teal1!8,rounded corners,minimum width=2.5cm,minimum height=2.8cm,align=center] (p) at (0,0) {\textbf{Programa}\\menú de 5 opciones};
+\node[f] (r) at (6,1.5) {\textbf{rutas.csv} (texto, CSV)};
+\node[f] (a) at (6,.5) {\textbf{asientos.dat} (binario, fijo)};
+\node[f] (t) at (6,-.5) {\textbf{reservas.txt} (texto, CSV)};
+\node[f] (n) at (6,-1.5) {\textbf{reporte\_rutaN.txt} (texto)};
+\draw[->,naranja] (r.west) -- node[above,sloped,gray]{\tiny\texttt{ifstream}} (p.east|-0,1);
+\draw[<->,teal1] (p.east|-a) -- node[above,gray]{\tiny\texttt{seekg/seekp}} (a);
+\draw[->,teal1] (p.east|-t) -- node[above,gray]{\tiny\texttt{ios::app}} (t);
+\draw[->,teal1] (p.east|-0,-1) -- node[below,sloped,gray]{\tiny\texttt{ofstream}} (n.west);
+\end{tikzpicture}\par\medskip
+\raggedright\footnotesize Cada archivo muestra \textbf{una técnica} del tema: lectura CSV, acceso directo binario, agregar al final y reporte de entrada $\to$ filtro $\to$ salida.
+\end{frame}
+
+\begin{frame}[fragile]{Estructuras de datos del sistema}
+\begin{lstlisting}
+struct Ruta {
+    int id;
+    string origen, destino, fecha, hora;
+    double precio;
+};
+
+struct Asiento {            // registro de tamaño fijo: 44 bytes
+    int ruta;
+    int numero;
+    int ocupado;            // 0 = libre, 1 = ocupado
+    char pasajero[30];      // char[], no string (archivo binario)
+};
+\end{lstlisting}
+{\footnotesize \texttt{Ruta} se carga desde el CSV (texto); \texttt{Asiento} se guarda en el archivo binario.}
+\end{frame}
+
+\begin{frame}[fragile]{Leer las rutas desde rutas.csv}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+vector<Ruta> cargarRutas() {
+    vector<Ruta> rutas;
+    ifstream archivo("rutas.csv");
+    if (!archivo.is_open()) {            // verificar la apertura
+        cout << "Error: no se encontró rutas.csv\n";
+        return rutas;
+    }
+    string linea, id, origen, destino, fecha, hora, precio;
+    getline(archivo, linea);             // salta el encabezado
+    while (getline(archivo, linea)) {
+        stringstream ss(linea);
+        getline(ss, id, ',');      getline(ss, origen, ',');
+        getline(ss, destino, ','); getline(ss, fecha, ',');
+        getline(ss, hora, ',');    getline(ss, precio);
+        rutas.push_back({stoi(id), origen, destino, fecha, hora, stod(precio)});
+    }
+    return rutas;
+}
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Archivo binario de asientos}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+const int CAP = 12;                      // asientos por ruta
+
+void crearAsientosSiNoExiste(int nRutas) {
+    ifstream prueba("asientos.dat", ios::binary);
+    if (prueba.is_open()) return;        // ya existe: no se toca
+    ofstream out("asientos.dat", ios::binary);
+    for (int r = 1; r <= nRutas; r++)
+        for (int n = 1; n <= CAP; n++) {
+            Asiento a{}; a.ruta = r; a.numero = n; a.ocupado = 0;
+            out.write((char*)&a, sizeof(a));
+        }
+}
+
+streampos posicion(int ruta, int numero) {    // acceso directo
+    int k = (ruta - 1) * CAP + (numero - 1);  // registro k, desde 0
+    return (streampos)k * sizeof(Asiento);
+}
+\end{lstlisting}
+{\footnotesize 4 rutas $\times$ 12 asientos = 48 registros $\times$ 44 bytes = \textbf{2\,112 bytes}. El asiento 5 de la ruta 2 está en el registro 16, byte 704.}
+\end{frame}
+
+\begin{frame}[fragile]{Reservar: leer y sobrescribir un registro}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+fstream f("asientos.dat", ios::in | ios::out | ios::binary); // leer y escribir
+if (!f) { cout << "No se pudo abrir asientos.dat\n"; return; }
+
+streampos pos = posicion(idRuta, num);
+Asiento a;
+f.seekg(pos);                            // ir directo al asiento
+f.read((char*)&a, sizeof(a));
+if (a.ocupado) { cout << "El asiento ya está ocupado.\n"; return; }
+
+a.ocupado = 1;
+strncpy(a.pasajero, nombre.c_str(), sizeof(a.pasajero) - 1);
+f.seekp(pos);                            // volver al mismo registro
+f.write((char*)&a, sizeof(a));           // y sobrescribirlo
+f.close();
+\end{lstlisting}
+{\footnotesize Sin recorrer el archivo: se salta al byte exacto, se lee, se modifica y se guarda en el mismo lugar.}
+\end{frame}
+
+\begin{frame}[fragile]{Agregar, buscar y reportar}
+\begin{columns}[T]
+\column{.48\textwidth}
+\textbf{\footnotesize\color{teal1}Agregar al final (\texttt{reservas.txt})}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+ofstream log("reservas.txt", ios::app);
+log << codigo << "," << idRuta << ","
+    << num << "," << nombre << ","
+    << precio << endl;
+\end{lstlisting}
+\textbf{\footnotesize\color{teal1}Buscar (secuencial)}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+while (getline(in, linea)) {
+    stringstream ss(linea);
+    getline(ss, codigo, ',');
+    ...
+    if (stoi(codigo) == buscado) {...}
+}
+\end{lstlisting}
+\column{.48\textwidth}
+\textbf{\footnotesize\color{teal1}Reporte: entrada $\to$ filtro $\to$ salida}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+ifstream in("reservas.txt");
+ofstream out("reporte_ruta1.txt");
+while (getline(in, linea)) {
+    ... // separar campos
+    if (stoi(ruta)==idRuta) { // filtro
+        out << "R" << codigo << " "
+            << nombre << endl;
+        pasajeros++; total += stod(precio);
+    }
+}
+\end{lstlisting}
+\end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Demostración}
+\begin{columns}[T]
+\column{.54\textwidth}\footnotesize
+\textbf{Compilar y ejecutar}
+\begin{lstlisting}[language={}]
+g++ -std=c++17 -o reservas main.cpp
+./reservas
+\end{lstlisting}
+\textbf{Guion de la demo}
+\begin{enumerate}
+\item Ver rutas (lee el CSV).
+\item Reservar ruta 1, asiento 3.
+\item Intentar el mismo asiento: rechazado.
+\item Ver el mapa de asientos.
+\item Buscar la reserva y generar el reporte.
+\item \textbf{Cerrar y abrir de nuevo:} los datos siguen.
+\end{enumerate}
+\column{.4\textwidth}
+\begin{lstlisting}[language={}]
+Asientos de la ruta 1
+[01] [02] [XX] [04]
+[05] [06] [07] [08]
+[09] [10] [11] [12]
+
+Reserva R1 confirmada: Rosa
+Quispe, asiento 3,
+Puno -> Arequipa
+\end{lstlisting}
+{\footnotesize\textbf{reservas.txt}\\ \texttt{1,1,3,Rosa Quispe,35}}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Errores frecuentes y cómo los evita el sistema}
+\footnotesize
+\begin{tabular}{p{.37\textwidth}p{.55\textwidth}}\toprule
+\textbf{Error} & \textbf{En el sistema}\\\midrule
+No verificar la apertura & \texttt{is\_open()} y \texttt{if (!f)} en cada lectura\\
+Abrir con \texttt{ofstream} un archivo con datos & \texttt{reservas.txt} se abre con \texttt{ios::app}; \texttt{asientos.dat} solo se crea si no existe\\
+\texttt{string} en archivos binarios & \texttt{Asiento} usa \texttt{char pasajero[30]}\\
+Leer en otro orden que el escrito & Mismo orden de campos al escribir y al leer el CSV\\
+Nombres con espacios y \texttt{>{}>} & CSV con \texttt{getline} y delimitador\\
+Olvidar \texttt{close()} & Se cierra cada archivo al terminar de usarlo\\\bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Conclusiones}
+\footnotesize
+\begin{itemize}
+\item Los archivos dan \textbf{persistencia}: los datos sobreviven al programa.
+\item \textbf{Texto} (legible, fácil de intercambiar) y \textbf{binario} (tamaño fijo, acceso directo): se elige según el uso.
+\item En las reservas se combinaron ambos:
+  \begin{itemize}
+  \item CSV para rutas y reservas;
+  \item binario con \texttt{seekg}/\texttt{seekp} para marcar asientos sin recorrer el archivo.
+  \end{itemize}
+\item Regla de oro: \textbf{abrir, verificar, usar, cerrar}.
+\end{itemize}
+\bigskip{\scriptsize\color{gray}\textbf{Referencias.} Josuttis, N. M. (2012). \emph{The C++ Standard Library} (2.ª ed.). Addison-Wesley.\\
+Stroustrup, B. (2024). \emph{Programming: Principles and Practice Using C++} (3.ª ed.). Addison-Wesley.\\
+Torres Cruz, F. (2026). \emph{Archivos} [Material de clase]. Estructura de Datos, FINESI -- UNA Puno.\par}
+\end{frame}
+\end{document}
